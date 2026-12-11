@@ -1,0 +1,106 @@
+import SwiftUI
+
+struct SiteTile: View {
+    let site: Site
+
+    var body: some View {
+        VStack(spacing: 8) {
+            ZStack {
+                RoundedRectangle(cornerRadius: 18, style: .continuous)
+                    .fill(.ultraThinMaterial)
+
+                AsyncImage(url: URL(string: "https://www.google.com/s2/favicons?domain=\(site.host)&sz=128")) { phase in
+                    switch phase {
+                    case .success(let image):
+                        image.resizable().scaledToFit().padding(14)
+                    default:
+                        Text(String(site.title.prefix(1)).uppercased())
+                            .font(.title.bold())
+                            .foregroundStyle(.secondary)
+                    }
+                }
+            }
+            .frame(width: 64, height: 64)
+
+            Text(site.title)
+                .font(.caption)
+                .lineLimit(1)
+        }
+        .frame(width: 80)
+    }
+}
+
+struct BrowserHomeView: View {
+    @ObservedObject var sites: SiteStore
+    let onOpen: (String) -> Void
+
+    @State private var showAdd = false
+    @State private var newTitle = ""
+    @State private var newURL = ""
+
+    private let columns = [GridItem(.adaptive(minimum: 80), spacing: 16)]
+
+    var body: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 24) {
+                Text("Atalhos")
+                    .font(.title2.bold())
+                    .padding(.horizontal)
+
+                LazyVGrid(columns: columns, spacing: 20) {
+                    ForEach(sites.sites) { site in
+                        Button { onOpen(site.url) } label: {
+                            SiteTile(site: site)
+                        }
+                        .buttonStyle(.plain)
+                        .contextMenu {
+                            Button("Remover", role: .destructive) {
+                                sites.remove(site)
+                            }
+                        }
+                    }
+
+                    Button { showAdd = true } label: {
+                        VStack(spacing: 8) {
+                            ZStack {
+                                RoundedRectangle(cornerRadius: 18, style: .continuous)
+                                    .fill(.ultraThinMaterial)
+                                Image(systemName: "plus")
+                                    .font(.title2)
+                                    .foregroundStyle(.secondary)
+                            }
+                            .frame(width: 64, height: 64)
+                            Text("Adicionar")
+                                .font(.caption)
+                        }
+                        .frame(width: 80)
+                    }
+                    .buttonStyle(.plain)
+                }
+                .padding(.horizontal)
+
+                Text("Toque e segure um atalho para removê-lo.")
+                    .font(.footnote)
+                    .foregroundStyle(.secondary)
+                    .padding(.horizontal)
+            }
+            .padding(.top, 24)
+        }
+        .alert("Novo atalho", isPresented: $showAdd) {
+            TextField("Nome", text: $newTitle)
+            TextField("Endereço (ex.: site.com)", text: $newURL)
+                .textInputAutocapitalization(.never)
+                .autocorrectionDisabled()
+                .keyboardType(.URL)
+            Button("Adicionar") {
+                sites.add(title: newTitle, url: newURL)
+                newTitle = ""
+                newURL = ""
+            }
+            Button("Cancelar", role: .cancel) {
+                newTitle = ""
+                newURL = ""
+            }
+        }
+    }
+}
