@@ -1,7 +1,7 @@
 import Foundation
 import Combine
 
-struct Programme: Identifiable, Hashable {
+nonisolated struct Programme: Identifiable, Hashable, Sendable {
     let channel: String
     let start: Date
     let stop: Date
@@ -22,7 +22,7 @@ struct Programme: Identifiable, Hashable {
 }
 
 // Lê o arquivo XMLTV e guarda só o que interessa (canais da sua playlist, janela de tempo próxima)
-final class XMLTVParser: NSObject, XMLParserDelegate {
+nonisolated final class XMLTVParser: NSObject, XMLParserDelegate {
     private let wanted: Set<String>
     private let windowStart: Date
     private let windowEnd: Date
@@ -102,6 +102,8 @@ final class EPGStore: ObservableObject {
     @Published private(set) var programmes: [String: [Programme]] = [:]
     @Published var isLoading = false
 
+    func clear() { programmes = [:] }
+
     func current(for channel: Channel, at date: Date = Date()) -> Programme? {
         guard let id = channel.tvgID else { return nil }
         return programmes[id]?.first { $0.start <= date && date < $0.stop }
@@ -112,15 +114,20 @@ final class EPGStore: ObservableObject {
         return programmes[id]?.first { $0.start > date }
     }
 
-    // Baixa e lê o EPG de verdade
+    // Baixa o EPG e lê o arquivo em segundo plano, sem travar a tela
     func load(from url: URL, wanted: Set<String>) async {
         guard !wanted.isEmpty else { return }
         isLoading = true
         defer { isLoading = false }
 
-        guard let (data, _) = try? await URLSession.shared.data(from: url),
-              let xml = Self.gunzipIfNeeded(data) else { return }
-        ingest(xml, wanted: wanted)
+        guard let (data, _) = try? await URLSession.shared.data(from: url) else { return }
+
+        let parsed = await Task.detached(priority: .utility) { () -> [String: [Programme]] in
+            guard let xml = EPGStore.gunzipIfNeeded(data) else { return [:] }
+            return EPGStore.parse(xml, wanted: wanted)
+        }.value
+
+        merge(parsed)
     }
 
     // Programação de mentira, só para testar com a playlist de exemplo
@@ -145,10 +152,18 @@ final class EPGStore: ObservableObject {
             }
         }
         xml += "</tv>"
-        ingest(Data(xml.utf8), wanted: ids)
+        merge(EPGStore.parse(Data(xml.utf8), wanted: ids))
     }
 
-    private func ingest(_ data: Data, wanted: Set<String>) {
+    private func merge(_ parsed: [String: [Programme]]) {
+        for (id, list) in parsed {
+            let merged = (programmes[id] ?? []) + list
+            programmes[id] = Array(Set(merged)).sorted { $0.start < $1.start }
+        }
+    }
+
+    // Lê o XML e guarda só o que interessa (pode rodar fora da tela principal)
+    nonisolated static func parse(_ data: Data, wanted: Set<String>) -> [String: [Programme]] {
         let parser = XMLTVParser(
             wanted: wanted,
             windowStart: Date().addingTimeInterval(-3 * 3600),
@@ -157,11 +172,11 @@ final class EPGStore: ObservableObject {
         let xml = XMLParser(data: data)
         xml.delegate = parser
         xml.parse()
-        programmes = parser.result.mapValues { $0.sorted { $0.start < $1.start } }
+        return parser.result
     }
 
     // Muitos EPGs vêm compactados (.xml.gz): descompacta se precisar
-    private static func gunzipIfNeeded(_ data: Data) -> Data? {
+    nonisolated static func gunzipIfNeeded(_ data: Data) -> Data? {
         let bytes = [UInt8](data)
         guard bytes.count > 18, bytes[0] == 0x1f, bytes[1] == 0x8b else { return data }
 

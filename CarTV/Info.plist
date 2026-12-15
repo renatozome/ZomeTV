@@ -11,6 +11,15 @@
 	<array>
 		<string>audio</string>
 	</array>
+	<key>UILaunchScreen</key>
+	<dict>
+		<key>UIColorName</key>
+		<string>LaunchBackground</string>
+		<key>UIImageName</key>
+		<string>LaunchLogo</string>
+		<key>UILaunchScreen</key>
+		<dict/>
+	</dict>
 	<key>WKSupportsAlwaysOnDisplay</key>
 	<false/>
 </dict>

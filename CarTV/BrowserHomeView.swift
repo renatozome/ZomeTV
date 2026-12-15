@@ -6,8 +6,9 @@ struct SiteTile: View {
     var body: some View {
         VStack(spacing: 8) {
             ZStack {
+                // Fundo branco para os ícones coloridos aparecerem bem nos dois temas
                 RoundedRectangle(cornerRadius: 18, style: .continuous)
-                    .fill(.ultraThinMaterial)
+                    .fill(Color.white)
 
                 AsyncImage(url: URL(string: "https://www.google.com/s2/favicons?domain=\(site.host)&sz=128")) { phase in
                     switch phase {
@@ -16,11 +17,12 @@ struct SiteTile: View {
                     default:
                         Text(String(site.title.prefix(1)).uppercased())
                             .font(.title.bold())
-                            .foregroundStyle(.secondary)
+                            .foregroundStyle(Color.accentColor)
                     }
                 }
             }
             .frame(width: 64, height: 64)
+            .shadow(color: .black.opacity(0.18), radius: 6, y: 3)
 
             Text(site.title)
                 .font(.caption)
@@ -42,12 +44,12 @@ struct BrowserHomeView: View {
 
     var body: some View {
         ScrollView {
-            VStack(alignment: .leading, spacing: 24) {
+            VStack(alignment: .leading, spacing: 20) {
                 Text("Atalhos")
                     .font(.title2.bold())
                     .padding(.horizontal)
 
-                LazyVGrid(columns: columns, spacing: 20) {
+                LazyVGrid(columns: columns, spacing: 22) {
                     ForEach(sites.sites) { site in
                         Button { onOpen(site.url) } label: {
                             SiteTile(site: site)
@@ -64,12 +66,16 @@ struct BrowserHomeView: View {
                         VStack(spacing: 8) {
                             ZStack {
                                 RoundedRectangle(cornerRadius: 18, style: .continuous)
-                                    .fill(.ultraThinMaterial)
+                                    .fill(Color.accentColor.opacity(0.08))
+                                RoundedRectangle(cornerRadius: 18, style: .continuous)
+                                    .strokeBorder(Color.accentColor.opacity(0.6),
+                                                  style: StrokeStyle(lineWidth: 1.5, dash: [5]))
                                 Image(systemName: "plus")
-                                    .font(.title2)
-                                    .foregroundStyle(.secondary)
+                                    .font(.title2.weight(.semibold))
+                                    .foregroundStyle(Color.accentColor)
                             }
                             .frame(width: 64, height: 64)
+
                             Text("Adicionar")
                                 .font(.caption)
                         }

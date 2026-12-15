@@ -82,35 +82,16 @@ struct BrowserView: View {
     @FocusState private var focused: Bool
     @Environment(\.openURL) private var openURL
 
+    private var addressIcon: String {
+        if model.isHome { return "magnifyingglass" }
+        return model.urlText.hasPrefix("https") ? "lock.fill" : "globe"
+    }
+
     var body: some View {
         VStack(spacing: 0) {
-            // Barra de endereço
-            HStack(spacing: 8) {
-                Image(systemName: "magnifyingglass")
-                    .foregroundStyle(.secondary)
-                TextField("Pesquise ou digite o endereço", text: $model.urlText)
-                    .textInputAutocapitalization(.never)
-                    .autocorrectionDisabled()
-                    .keyboardType(.webSearch)
-                    .submitLabel(.go)
-                    .focused($focused)
-                    .onSubmit {
-                        model.load(model.urlText)
-                        focused = false
-                    }
-            }
-            .padding(.horizontal, 14)
-            .padding(.vertical, 10)
-            .background(.ultraThinMaterial, in: Capsule())
-            .padding(.horizontal)
-            .padding(.vertical, 8)
+            addressBar
 
-            if model.isLoading {
-                ProgressView().progressViewStyle(.linear)
-            }
-
-            // O navegador fica sempre "vivo"; a página inicial aparece por cima
-            ZStack {
+            ZStack(alignment: .top) {
                 WebViewRepresentable(webView: model.webView)
 
                 if model.isHome {
@@ -119,9 +100,51 @@ struct BrowserView: View {
                     }
                     .background(Color(.systemBackground))
                 }
+
+                if model.isLoading {
+                    ProgressView()
+                        .progressViewStyle(.linear)
+                        .tint(Color.accentColor)
+                }
             }
 
-            // Barra de botões
+            toolbar
+        }
+    }
+
+    private var addressBar: some View {
+        HStack(spacing: 8) {
+            Image(systemName: addressIcon)
+                .foregroundStyle(.secondary)
+
+            TextField("Pesquise ou digite o endereço", text: $model.urlText)
+                .textInputAutocapitalization(.never)
+                .autocorrectionDisabled()
+                .keyboardType(.webSearch)
+                .submitLabel(.go)
+                .focused($focused)
+                .onSubmit {
+                    model.load(model.urlText)
+                    focused = false
+                }
+
+            if focused && !model.urlText.isEmpty {
+                Button { model.urlText = "" } label: {
+                    Image(systemName: "xmark.circle.fill")
+                }
+                .foregroundStyle(.secondary)
+            }
+        }
+        .padding(.horizontal, 14)
+        .padding(.vertical, 10)
+        .background(Color(.secondarySystemBackground), in: Capsule())
+        .padding(.horizontal)
+        .padding(.vertical, 8)
+    }
+
+    private var toolbar: some View {
+        VStack(spacing: 0) {
+            Divider()
             HStack {
                 Button { model.webView.goBack() } label: {
                     Image(systemName: "chevron.left")
@@ -166,7 +189,7 @@ struct BrowserView: View {
             .font(.title3)
             .padding(.horizontal, 24)
             .padding(.vertical, 12)
-            .background(.bar)
         }
+        .background(.bar)
     }
 }

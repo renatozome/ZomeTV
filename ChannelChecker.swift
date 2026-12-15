@@ -18,6 +18,15 @@ final class ChannelChecker: ObservableObject {
     func isOffline(_ channel: Channel) -> Bool {
         offlineIDs.contains(channel.id)
     }
+    func setOffline(id: String, _ offline: Bool) {
+        guard offlineIDs.contains(id) != offline else { return }
+        if offline {
+            offlineIDs.insert(id)
+        } else {
+            offlineIDs.remove(id)
+        }
+        UserDefaults.standard.set(Array(offlineIDs), forKey: "offlineIDs")
+    }
 
     func cancel() {
         task?.cancel()

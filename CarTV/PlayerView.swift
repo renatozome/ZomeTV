@@ -8,6 +8,7 @@ struct PlayerView: UIViewControllerRepresentable {
         let vc = AVPlayerViewController()
         vc.player = player
         vc.allowsPictureInPicturePlayback = true
+        vc.updatesNowPlayingInfoCenter = false
         vc.canStartPictureInPictureAutomaticallyFromInline = true
         return vc
     }
