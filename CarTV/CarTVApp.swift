@@ -24,6 +24,7 @@ struct CarTVApp: App {
                 BrowserView()
                     .tabItem { Label("Navegador", systemImage: "safari") }
             }
+            .tint(Brand.accent)
             .preferredColorScheme(appearance.colorScheme)
         }
     }

@@ -1,0 +1,10 @@
+.DS_Store
+xcuserdata/
+DerivedData/
+
+# Saídas do xtool e do SwiftPM
+/xtool
+/.build
+/.bsp
+/.swiftpm
+/Packages

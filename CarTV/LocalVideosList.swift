@@ -106,8 +106,8 @@ struct LocalVideosList: View {
         }
         .frame(maxWidth: .infinity)
         .padding(.vertical, 12)
-        .foregroundStyle(Color.accentColor)
-        .background(Color.accentColor.opacity(0.15),
+        .foregroundStyle(Brand.accent)
+        .background(Brand.accent.opacity(0.15),
                     in: RoundedRectangle(cornerRadius: 14, style: .continuous))
     }
 
@@ -116,9 +116,9 @@ struct LocalVideosList: View {
         return HStack(spacing: 12) {
             Image(systemName: "film.fill")
                 .font(.title3)
-                .foregroundStyle(Color.accentColor)
+                .foregroundStyle(Brand.accent)
                 .frame(width: 52, height: 52)
-                .background(Color.accentColor.opacity(0.15),
+                .background(Brand.accent.opacity(0.15),
                             in: RoundedRectangle(cornerRadius: 12, style: .continuous))
 
             VStack(alignment: .leading, spacing: 3) {

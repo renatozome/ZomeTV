@@ -52,6 +52,29 @@ Sem nenhuma playlist configurada, o app usa uma playlist de exemplo com streams 
 
 Para instalar num iPhone, escolha a sua equipe de desenvolvimento em **Signing & Capabilities**.
 
+## Instalar sem o Xcode
+
+O repositório também é um pacote Swift ([Package.swift](Package.swift)) que o [xtool](https://github.com/xtool-org/xtool) compila e instala no iPhone pelo cabo USB, usando os mesmos arquivos de código do projeto do Xcode.
+
+1. Instale o xtool e entre com o seu Apple ID: `xtool auth login`
+2. Ligue o iPhone pelo cabo e, na pasta do projeto, rode: `xtool dev`
+
+Na primeira vez, ative o **Modo de Desenvolvedor** no iPhone (Ajustes → Privacidade e Segurança). Se o xtool pedir para revogar um certificado criado pelo Xcode, o Xcode cria outro sozinho na próxima vez que você compilar por ele. Com uma conta Apple gratuita, o app precisa ser reinstalado a cada 7 dias.
+
+| Arquivo | O que faz |
+| --- | --- |
+| `xtool.yml` | Identificador, ícone, Info.plist e recursos da versão xtool |
+| `XtoolSupport/Info.plist` | Chaves do Info.plist (nome, áudio em segundo plano, tela de abertura) |
+| `XtoolSupport/Assets.car` | Catálogo de assets já compilado, usado pela tela de abertura |
+
+O xtool não compila catálogos de assets. Por isso as cores do app ficam em código (`CarTV/Brand.swift`) e a tela de abertura usa o `Assets.car` pronto. Se mudar as cores ou o logo da tela de abertura, gere esse arquivo de novo (o `actool` vem com o Xcode):
+
+```bash
+xcrun actool CarTV/Assets.xcassets --compile XtoolSupport --platform iphoneos \
+  --minimum-deployment-target 27.2 --target-device iphone --target-device ipad \
+  --output-partial-info-plist /tmp/partial.plist
+```
+
 ## Estrutura do código
 
 | Arquivo | O que faz |

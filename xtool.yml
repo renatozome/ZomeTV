@@ -1,0 +1,9 @@
+# Configuração do xtool: compila e instala o ZomeTV no iPhone pelo cabo, sem o Xcode.
+# Uso: xtool dev   (veja a seção "Instalar sem o Xcode" no README)
+version: 1
+bundleID: com.renatozome.zometv
+product: ZomeTV
+infoPath: XtoolSupport/Info.plist
+iconPath: CarTV/Assets.xcassets/AppIcon.appiconset/ZomeTV-icon-1024.png
+resources:
+  - XtoolSupport/Assets.car

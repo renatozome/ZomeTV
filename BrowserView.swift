@@ -105,7 +105,7 @@ struct BrowserView: View {
                 if model.isLoading {
                     ProgressView()
                         .progressViewStyle(.linear)
-                        .tint(Color.accentColor)
+                        .tint(Brand.accent)
                 }
             }
 

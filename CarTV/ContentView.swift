@@ -66,10 +66,10 @@ struct GroupChips: View {
                 .lineLimit(1)
                 .padding(.horizontal, 12)
                 .padding(.vertical, 7)
-                .foregroundStyle(isOn ? Color.accentColor : Color.secondary)
-                .background(isOn ? Color.accentColor.opacity(0.15) : Color.clear, in: Capsule())
+                .foregroundStyle(isOn ? Brand.accent : Color.secondary)
+                .background(isOn ? Brand.accent.opacity(0.15) : Color.clear, in: Capsule())
                 .overlay(
-                    Capsule().strokeBorder(isOn ? Color.accentColor : Color(.separator), lineWidth: 1)
+                    Capsule().strokeBorder(isOn ? Brand.accent : Color(.separator), lineWidth: 1)
                 )
         }
         .buttonStyle(.plain)
@@ -101,7 +101,7 @@ struct NowPlayingCard: View {
                               systemImage: isFavorite ? "star.fill" : "star")
                             .labelStyle(.iconOnly)
                             .font(.body)
-                            .foregroundStyle(isFavorite ? Color("FavoriteColor") : Color.secondary)
+                            .foregroundStyle(isFavorite ? Brand.favorite : Color.secondary)
                             .contentTransition(.symbolEffect(.replace))
                     }
                     .buttonStyle(.plain)
@@ -165,7 +165,7 @@ struct ChannelRow: View {
                 Image(systemName: "wifi.slash").foregroundStyle(.secondary)
             }
             if isFavorite {
-                Image(systemName: "star.fill").foregroundStyle(Color("FavoriteColor"))
+                Image(systemName: "star.fill").foregroundStyle(Brand.favorite)
             }
             if isSelected {
                 Image(systemName: "waveform")
@@ -211,7 +211,7 @@ struct ChannelRow: View {
             Image(systemName: "tv").foregroundStyle(.secondary)
         }
         .frame(width: 52, height: 52)
-        .background(Color("LogoPlateColor"),
+        .background(Brand.logoPlate,
                     in: RoundedRectangle(cornerRadius: 12, style: .continuous))
     }
 }
@@ -459,7 +459,7 @@ struct NowPlayingSection: View {
         } else if let video = playback.localVideo {
             HStack(spacing: 8) {
                 Image(systemName: "film")
-                    .foregroundStyle(Color.accentColor)
+                    .foregroundStyle(Brand.accent)
                     .accessibilityHidden(true)
                 Text(video.title)
                     .font(.subheadline.weight(.semibold))
@@ -497,7 +497,7 @@ struct CheckerBar: View {
         if checker.isChecking {
             VStack(spacing: 4) {
                 ProgressView(value: checker.progress)
-                    .tint(Color.accentColor)
+                    .tint(Brand.accent)
                 HStack {
                     Text("Verificando canais… \(checker.checkedCount)/\(checker.totalCount)")
                     Spacer()

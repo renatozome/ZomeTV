@@ -17,7 +17,7 @@ struct SiteTile: View {
                     default:
                         Text(String(site.title.prefix(1)).uppercased())
                             .font(.title.bold())
-                            .foregroundStyle(Color.accentColor)
+                            .foregroundStyle(Brand.accent)
                     }
                 }
             }
@@ -69,13 +69,13 @@ struct BrowserHomeView: View {
                         VStack(spacing: 8) {
                             ZStack {
                                 RoundedRectangle(cornerRadius: 18, style: .continuous)
-                                    .fill(Color.accentColor.opacity(0.08))
+                                    .fill(Brand.accent.opacity(0.08))
                                 RoundedRectangle(cornerRadius: 18, style: .continuous)
-                                    .strokeBorder(Color.accentColor.opacity(0.6),
+                                    .strokeBorder(Brand.accent.opacity(0.6),
                                                   style: StrokeStyle(lineWidth: 1.5, dash: [5]))
                                 Image(systemName: "plus")
                                     .font(.title2.weight(.semibold))
-                                    .foregroundStyle(Color.accentColor)
+                                    .foregroundStyle(Brand.accent)
                             }
                             .frame(width: 64, height: 64)
 
