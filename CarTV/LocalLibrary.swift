@@ -1,5 +1,5 @@
 import SwiftUI
-import Combine
+import Observation
 import AVFoundation
 import PhotosUI
 import UniformTypeIdentifiers
@@ -49,10 +49,11 @@ struct PickedMovie: Transferable {
 }
 
 @MainActor
-final class LocalLibrary: ObservableObject {
-    @Published private(set) var videos: [LocalVideo] = []
-    @Published private(set) var isImporting = false
-    @Published var importMessage: String?
+@Observable
+final class LocalLibrary {
+    private(set) var videos: [LocalVideo] = []
+    private(set) var isImporting = false
+    var importMessage: String?
 
     init() {
         if let data = UserDefaults.standard.data(forKey: "localVideos"),

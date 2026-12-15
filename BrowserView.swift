@@ -1,16 +1,17 @@
 import SwiftUI
 import WebKit
-import Combine
+import Observation
 
-final class BrowserModel: ObservableObject {
+@Observable
+final class BrowserModel {
     let webView: WKWebView
-    @Published var urlText = ""
-    @Published var canGoBack = false
-    @Published var canGoForward = false
-    @Published var isLoading = false
-    @Published var desktopMode = false
-    @Published var isHome = true
-    private var observers: [NSKeyValueObservation] = []
+    var urlText = ""
+    var canGoBack = false
+    var canGoForward = false
+    var isLoading = false
+    var desktopMode = false
+    var isHome = true
+    @ObservationIgnored private var observers: [NSKeyValueObservation] = []
 
     init() {
         let config = WKWebViewConfiguration()
@@ -77,8 +78,8 @@ struct WebViewRepresentable: UIViewRepresentable {
 }
 
 struct BrowserView: View {
-    @StateObject private var model = BrowserModel()
-    @StateObject private var sites = SiteStore()
+    @State private var model = BrowserModel()
+    @State private var sites = SiteStore()
     @FocusState private var focused: Bool
     @Environment(\.openURL) private var openURL
 
@@ -116,6 +117,7 @@ struct BrowserView: View {
         HStack(spacing: 8) {
             Image(systemName: addressIcon)
                 .foregroundStyle(.secondary)
+                .accessibilityHidden(true)
 
             TextField("Pesquise ou digite o endereço", text: $model.urlText)
                 .textInputAutocapitalization(.never)
@@ -130,7 +132,8 @@ struct BrowserView: View {
 
             if focused && !model.urlText.isEmpty {
                 Button { model.urlText = "" } label: {
-                    Image(systemName: "xmark.circle.fill")
+                    Label("Limpar endereço", systemImage: "xmark.circle.fill")
+                        .labelStyle(.iconOnly)
                 }
                 .foregroundStyle(.secondary)
             }
@@ -147,34 +150,35 @@ struct BrowserView: View {
             Divider()
             HStack {
                 Button { model.webView.goBack() } label: {
-                    Image(systemName: "chevron.left")
+                    Label("Voltar", systemImage: "chevron.left")
                 }
                 .disabled(!model.canGoBack || model.isHome)
 
                 Spacer()
 
                 Button { model.webView.goForward() } label: {
-                    Image(systemName: "chevron.right")
+                    Label("Avançar", systemImage: "chevron.right")
                 }
                 .disabled(!model.canGoForward || model.isHome)
 
                 Spacer()
 
                 Button { model.webView.reload() } label: {
-                    Image(systemName: "arrow.clockwise")
+                    Label("Recarregar", systemImage: "arrow.clockwise")
                 }
                 .disabled(model.isHome)
 
                 Spacer()
 
                 Button { model.goHome() } label: {
-                    Image(systemName: "house")
+                    Label("Atalhos", systemImage: "house")
                 }
 
                 Spacer()
 
                 Button { model.toggleDesktopMode() } label: {
-                    Image(systemName: model.desktopMode ? "desktopcomputer" : "iphone")
+                    Label(model.desktopMode ? "Usar versão para celular" : "Usar versão para computador",
+                          systemImage: model.desktopMode ? "desktopcomputer" : "iphone")
                 }
 
                 Spacer()
@@ -182,11 +186,12 @@ struct BrowserView: View {
                 Button {
                     if let url = model.webView.url { openURL(url) }
                 } label: {
-                    Image(systemName: "arrow.up.forward.app")
+                    Label("Abrir no Safari", systemImage: "arrow.up.forward.app")
                 }
                 .disabled(model.isHome)
             }
             .font(.title3)
+            .labelStyle(.iconOnly)
             .padding(.horizontal, 24)
             .padding(.vertical, 12)
         }

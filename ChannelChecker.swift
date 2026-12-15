@@ -1,15 +1,16 @@
 import Foundation
-import Combine
+import Observation
 
 @MainActor
-final class ChannelChecker: ObservableObject {
-    @Published private(set) var offlineIDs: Set<String>
-    @Published private(set) var isChecking = false
-    @Published private(set) var progress = 0.0
-    @Published private(set) var checkedCount = 0
-    @Published private(set) var totalCount = 0
+@Observable
+final class ChannelChecker {
+    private(set) var offlineIDs: Set<String>
+    private(set) var isChecking = false
+    private(set) var progress = 0.0
+    private(set) var checkedCount = 0
+    private(set) var totalCount = 0
 
-    private var task: Task<Void, Never>?
+    @ObservationIgnored private var task: Task<Void, Never>?
 
     init() {
         offlineIDs = Set(UserDefaults.standard.stringArray(forKey: "offlineIDs") ?? [])

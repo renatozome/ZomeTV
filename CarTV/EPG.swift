@@ -1,5 +1,5 @@
 import Foundation
-import Combine
+import Observation
 
 nonisolated struct Programme: Identifiable, Hashable, Sendable {
     let channel: String
@@ -98,9 +98,10 @@ nonisolated final class XMLTVParser: NSObject, XMLParserDelegate {
 }
 
 @MainActor
-final class EPGStore: ObservableObject {
-    @Published private(set) var programmes: [String: [Programme]] = [:]
-    @Published var isLoading = false
+@Observable
+final class EPGStore {
+    private(set) var programmes: [String: [Programme]] = [:]
+    var isLoading = false
 
     func clear() { programmes = [:] }
 

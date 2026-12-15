@@ -1,12 +1,10 @@
 import SwiftUI
 import AVKit
-import Combine
 
 enum ListMode: String, CaseIterable {
     case all = "Todos"
     case favorites = "Favoritos"
     case recent = "Recentes"
-    case local = "Locais"
 }
 
 // Abas em formato de pílula
@@ -26,21 +24,65 @@ struct ModeChips: View {
                         .padding(.vertical, 9)
                         .frame(maxWidth: .infinity)
                         .background(
-                            mode == item ? Color.accentColor : Color(.secondarySystemBackground),
+                            mode == item ? AnyShapeStyle(Brand.gradient) : AnyShapeStyle(Color(.secondarySystemBackground)),
                             in: Capsule()
                         )
+                        // O degradê é escuro nos dois temas, então o texto branco fica legível
                         .foregroundStyle(mode == item ? Color.white : Color.primary)
                 }
                 .buttonStyle(.plain)
+                .accessibilityAddTraits(mode == item ? .isSelected : [])
             }
         }
     }
 }
 
+// Faixa de grupos que rola para o lado, acima da lista
+struct GroupChips: View {
+    let groups: [String]
+    @Binding var selected: String?
+
+    var body: some View {
+        ScrollView(.horizontal) {
+            HStack(spacing: 8) {
+                chip("Todos os grupos", isOn: selected == nil) { selected = nil }
+                ForEach(groups, id: \.self) { group in
+                    chip(GroupNames.label(group), isOn: selected == group) {
+                        selected = (selected == group) ? nil : group
+                    }
+                }
+            }
+            .padding(.horizontal)
+        }
+        .scrollIndicators(.hidden)
+    }
+
+    private func chip(_ title: String, isOn: Bool, action: @escaping () -> Void) -> some View {
+        Button {
+            withAnimation(.snappy) { action() }
+        } label: {
+            Text(title)
+                .font(.caption.weight(.semibold))
+                .lineLimit(1)
+                .padding(.horizontal, 12)
+                .padding(.vertical, 7)
+                .foregroundStyle(isOn ? Color.accentColor : Color.secondary)
+                .background(isOn ? Color.accentColor.opacity(0.15) : Color.clear, in: Capsule())
+                .overlay(
+                    Capsule().strokeBorder(isOn ? Color.accentColor : Color(.separator), lineWidth: 1)
+                )
+        }
+        .buttonStyle(.plain)
+        .accessibilityAddTraits(isOn ? .isSelected : [])
+    }
+}
+
 // Cartão abaixo do player: canal, programa atual e próximo
 struct NowPlayingCard: View {
-    @ObservedObject var epg: EPGStore
+    let epg: EPGStore
     let channel: Channel
+    let isFavorite: Bool
+    let onToggleFavorite: () -> Void
 
     var body: some View {
         TimelineView(.periodic(from: .now, by: 60)) { context in
@@ -49,15 +91,20 @@ struct NowPlayingCard: View {
 
             VStack(alignment: .leading, spacing: 4) {
                 HStack(spacing: 8) {
-                    Text("AO VIVO")
-                        .font(.caption2.weight(.heavy))
-                        .foregroundStyle(.white)
-                        .padding(.horizontal, 7)
-                        .padding(.vertical, 3)
-                        .background(Color.red, in: Capsule())
+                    LiveBadge()
                     Text(channel.name)
                         .font(.subheadline.weight(.semibold))
                         .lineLimit(1)
+                    Spacer(minLength: 4)
+                    Button(action: onToggleFavorite) {
+                        Label(isFavorite ? "Remover dos favoritos" : "Favoritar",
+                              systemImage: isFavorite ? "star.fill" : "star")
+                            .labelStyle(.iconOnly)
+                            .font(.body)
+                            .foregroundStyle(isFavorite ? Color("FavoriteColor") : Color.secondary)
+                            .contentTransition(.symbolEffect(.replace))
+                    }
+                    .buttonStyle(.plain)
                 }
                 if let now {
                     Text("Agora: \(now.title) · \(now.timeRange)")
@@ -79,7 +126,7 @@ struct NowPlayingCard: View {
 // Cartão de cada canal na lista
 struct ChannelRow: View {
     let channel: Channel
-    @ObservedObject var epg: EPGStore
+    let epg: EPGStore
     let isFavorite: Bool
     let isOffline: Bool
     let isSelected: Bool
@@ -100,8 +147,8 @@ struct ChannelRow: View {
                                 .font(.caption)
                                 .foregroundStyle(.secondary)
                                 .lineLimit(1)
-                            ProgressView(value: now.progress(at: context.date))
-                                .tint(Color.accentColor)
+                            BrandProgressBar(value: now.progress(at: context.date))
+                                .padding(.top, 2)
                         }
                     } else {
                         Text(channel.groupLabel)
@@ -118,12 +165,18 @@ struct ChannelRow: View {
                 Image(systemName: "wifi.slash").foregroundStyle(.secondary)
             }
             if isFavorite {
-                Image(systemName: "star.fill").foregroundStyle(.yellow)
+                Image(systemName: "star.fill").foregroundStyle(Color("FavoriteColor"))
             }
             if isSelected {
-                Image(systemName: "waveform").foregroundStyle(Color.accentColor)
+                Image(systemName: "waveform")
+                    .foregroundStyle(Brand.gradient)
+                    .symbolEffect(.variableColor.iterative, options: .repeating)
             }
         }
+        // O VoiceOver lê o cartão como uma frase só
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(Text(accessibilityText))
+        .accessibilityAddTraits(isSelected ? .isSelected : [])
         .padding(10)
         .background(
             RoundedRectangle(cornerRadius: 16, style: .continuous)
@@ -131,10 +184,23 @@ struct ChannelRow: View {
         )
         .overlay(
             RoundedRectangle(cornerRadius: 16, style: .continuous)
-                .stroke(Color.accentColor, lineWidth: isSelected ? 1.5 : 0)
+                .strokeBorder(Brand.gradient, lineWidth: isSelected ? 2 : 0)
         )
         .opacity(isOffline ? 0.5 : 1)
         .contentShape(Rectangle())
+    }
+
+    private var accessibilityText: String {
+        var parts = [channel.name]
+        if let now = epg.current(for: channel) {
+            parts.append("Agora: \(now.title)")
+        } else {
+            parts.append(channel.groupLabel)
+        }
+        if isFavorite { parts.append("Favorito") }
+        if isOffline { parts.append("Fora do ar") }
+        if isSelected { parts.append("Tocando agora") }
+        return parts.joined(separator: ", ")
     }
 
     // Fundo claro para os logos escuros aparecerem também no tema escuro
@@ -145,29 +211,27 @@ struct ChannelRow: View {
             Image(systemName: "tv").foregroundStyle(.secondary)
         }
         .frame(width: 52, height: 52)
-        .background(Color.white.opacity(0.95),
+        .background(Color("LogoPlateColor"),
                     in: RoundedRectangle(cornerRadius: 12, style: .continuous))
     }
 }
 
 struct ContentView: View {
-    @StateObject private var store = PlaylistStore()
-    @StateObject private var library = LibraryStore()
-    @StateObject private var epg = EPGStore()
-    @StateObject private var checker = ChannelChecker()
-    @StateObject private var localLibrary = LocalLibrary()
+    let playback: PlaybackCenter
+    @State private var store = PlaylistStore()
+    @State private var library = LibraryStore()
+    @State private var epg = EPGStore()
+    @State private var checker = ChannelChecker()
     @AppStorage("hideOffline") private var hideOffline = true
-    @State private var selected: Channel?
-    @State private var playingLocalID: UUID?
+    @Environment(\.verticalSizeClass) private var verticalSizeClass
     @State private var search = ""
     @State private var selectedGroup: String?
     @State private var mode: ListMode = .all
     @State private var showSettings = false
-    @State private var player = AVPlayer()
-    @State private var nowPlaying: NowPlayingManager?
     @State private var didStart = false
-    @State private var playbackError: String?
-    @State private var itemObserver: NSKeyValueObservation?
+
+    // iPhone deitado: player à esquerda, lista à direita
+    private var isWide: Bool { verticalSizeClass == .compact }
 
     var offlineCount: Int {
         store.channels.filter { checker.isOffline($0) }.count
@@ -180,11 +244,10 @@ struct ContentView: View {
         case .favorites:
             return store.channels.filter { library.isFavorite($0) }
         case .recent:
-            return library.historyIDs.compactMap { id in
-                store.channels.first { $0.id == id }
-            }
-        case .local:
-            return []
+            // Busca por dicionário em vez de percorrer a lista toda para cada item do histórico
+            let byID = Dictionary(store.channels.map { ($0.id, $0) },
+                                  uniquingKeysWith: { first, _ in first })
+            return library.historyIDs.compactMap { byID[$0] }
         }
     }
 
@@ -202,57 +265,61 @@ struct ContentView: View {
         }
     }
 
-    var playingLocalVideo: LocalVideo? {
-        localLibrary.videos.first { $0.id == playingLocalID }
-    }
-
     var body: some View {
         NavigationStack {
-            VStack(spacing: 0) {
-                PlayerView(player: player)
-                    .aspectRatio(16/9, contentMode: .fit)
-                    .background(Color.black)
-                    .clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
-                    .shadow(color: .black.opacity(0.25), radius: 12, y: 6)
-                    .padding(.horizontal)
-                    .padding(.top, 8)
+            Group {
+                if isWide {
+                    HStack(alignment: .top, spacing: 0) {
+                        ScrollView {
+                            VStack(spacing: 0) {
+                                PlayerSurface(player: playback.player)
+                                    .padding(.top, 8)
+                                NowPlayingSection(playback: playback, epg: epg, library: library)
+                            }
+                            .padding(.leading)
+                        }
+                        .scrollBounceBehavior(.basedOnSize)
+                        .frame(maxWidth: .infinity)
 
-                errorBanner
-                nowCard
-
-                ModeChips(mode: $mode)
-                    .padding(.horizontal)
-                    .padding(.vertical, 10)
-
-                checkerBar
-
-                content
+                        VStack(spacing: 0) {
+                            BrowseHeader(mode: $mode, groups: store.groups, selectedGroup: $selectedGroup)
+                            CheckerBar(checker: checker)
+                            content
+                        }
+                        .frame(maxWidth: .infinity)
+                    }
+                } else {
+                    VStack(spacing: 0) {
+                        PlayerSurface(player: playback.player)
+                            .padding(.horizontal)
+                            .padding(.top, 8)
+                        NowPlayingSection(playback: playback, epg: epg, library: library)
+                            .padding(.horizontal)
+                        BrowseHeader(mode: $mode, groups: store.groups, selectedGroup: $selectedGroup)
+                        CheckerBar(checker: checker)
+                        content
+                    }
+                }
             }
-            .navigationTitle(selectedGroup.map { GroupNames.label($0) } ?? "ZomeTV")
+            .navigationTitle("ZomeTV")
             .navigationBarTitleDisplayMode(.inline)
-            .searchable(text: $search)
+            .searchable(text: $search, prompt: "Buscar canais")
+            // Deitado, a busca vira um botão para sobrar altura para o player
+            .searchToolbarBehavior(isWide ? .minimize : .automatic)
             .toolbar {
                 ToolbarItem(placement: .topBarLeading) {
                     Menu {
-                        Section("Canais") {
-                            Button("Verificar canais agora") {
-                                checker.check(store.channels)
-                            }
-                            Toggle("Ocultar fora do ar (\(offlineCount))", isOn: $hideOffline)
+                        Button("Verificar canais agora") {
+                            checker.check(store.channels)
                         }
-                        Section("Grupos") {
-                            Button("Todos os grupos") { selectedGroup = nil }
-                            ForEach(store.groups, id: \.self) { group in
-                                Button(GroupNames.label(group)) { selectedGroup = group }
-                            }
-                        }
+                        Toggle("Ocultar fora do ar (\(offlineCount))", isOn: $hideOffline)
                     } label: {
-                        Image(systemName: "line.3.horizontal.decrease.circle")
+                        Label("Opções dos canais", systemImage: "line.3.horizontal.decrease.circle")
                     }
                 }
                 ToolbarItem(placement: .topBarTrailing) {
                     Button { showSettings = true } label: {
-                        Image(systemName: "gearshape")
+                        Label("Playlists", systemImage: "gearshape")
                     }
                 }
             }
@@ -265,12 +332,9 @@ struct ContentView: View {
         .onAppear {
             guard !didStart else { return }
             didStart = true
-            configureAudio()
-
-            let manager = NowPlayingManager(player: player)
-            manager.onNext = { stepChannel(by: 1) }
-            manager.onPrevious = { stepChannel(by: -1) }
-            nowPlaying = manager
+            playback.stepChannels = { offset in stepChannel(by: offset) }
+            playback.onChannelStatus = { id, offline in checker.setOffline(id: id, offline) }
+            playback.start()
 
             Task {
                 await store.load()
@@ -280,129 +344,58 @@ struct ContentView: View {
         .onChange(of: store.channels) { _, _ in
             Task { await loadEPG() }
         }
-        // Canal que cai no meio da transmissão
-        .onReceive(NotificationCenter.default.publisher(for: AVPlayerItem.failedToPlayToEndTimeNotification)) { note in
-            guard let item = note.object as? AVPlayerItem,
-                  item === player.currentItem,
-                  let selected else { return }
-            checker.setOffline(id: selected.id, true)
-            playbackError = "A transmissão deste canal caiu e ele foi marcado como fora do ar."
+        .onChange(of: store.groups) { _, groups in
+            // O grupo escolhido sumiu depois de trocar de playlist
+            if let group = selectedGroup, !groups.contains(group) { selectedGroup = nil }
         }
     }
 
-    // MARK: - Partes da tela
-
-    @ViewBuilder
-    private var errorBanner: some View {
-        if let playbackError {
-            HStack(spacing: 8) {
-                Image(systemName: "exclamationmark.triangle.fill")
-                    .foregroundStyle(.orange)
-                Text(playbackError)
-                    .font(.caption)
-                Spacer()
-                Button("Próximo") { stepChannel(by: 1) }
-                    .font(.caption.bold())
-            }
-            .padding(10)
-            .background(Color.orange.opacity(0.15),
-                        in: RoundedRectangle(cornerRadius: 12, style: .continuous))
-            .padding(.horizontal)
-            .padding(.top, 10)
-        }
-    }
-
-    @ViewBuilder
-    private var nowCard: some View {
-        if let selected {
-            NowPlayingCard(epg: epg, channel: selected)
-                .padding(.horizontal)
-                .padding(.top, 10)
-        } else if let video = playingLocalVideo {
-            HStack(spacing: 8) {
-                Image(systemName: "film")
-                    .foregroundStyle(Color.accentColor)
-                Text(video.title)
-                    .font(.subheadline.weight(.semibold))
-                    .lineLimit(1)
-                Spacer()
-            }
-            .padding(.horizontal)
-            .padding(.top, 10)
-        }
-    }
-
-    @ViewBuilder
-    private var checkerBar: some View {
-        if checker.isChecking {
-            VStack(spacing: 4) {
-                ProgressView(value: checker.progress)
-                    .tint(Color.accentColor)
-                HStack {
-                    Text("Verificando canais… \(checker.checkedCount)/\(checker.totalCount)")
-                    Spacer()
-                    Button("Parar") { checker.cancel() }
-                }
-                .font(.caption)
-            }
-            .padding(.horizontal)
-            .padding(.bottom, 6)
-        }
-    }
-
+    // Lista de canais ou, quando não há o que mostrar, a explicação do motivo.
+    // A lista filtrada é calculada uma vez só por atualização.
     @ViewBuilder
     private var content: some View {
-        if mode == .local {
-            LocalVideosList(library: localLibrary, playingID: playingLocalID) { video in
-                playLocal(video)
-            }
-        } else if store.isLoading {
+        let channels = filtered
+        if store.isLoading {
             ProgressView("Carregando playlist...")
                 .frame(maxHeight: .infinity)
         } else if let error = store.errorMessage {
-            Text(error)
-                .foregroundStyle(.red)
-                .multilineTextAlignment(.center)
-                .padding()
-                .frame(maxHeight: .infinity)
-        } else if filtered.isEmpty && mode != .all {
-            Text(mode == .favorites
-                 ? "Nenhum favorito ainda.\nDeslize um canal para a esquerda e toque na estrela."
-                 : "Você ainda não assistiu nenhum canal.")
-                .foregroundStyle(.secondary)
-                .multilineTextAlignment(.center)
-                .padding()
-                .frame(maxHeight: .infinity)
-        } else {
-            List(filtered) { channel in
-                Button { play(channel) } label: {
-                    ChannelRow(
-                        channel: channel,
-                        epg: epg,
-                        isFavorite: library.isFavorite(channel),
-                        isOffline: checker.isOffline(channel),
-                        isSelected: channel == selected
-                    )
-                }
-                .buttonStyle(.plain)
-                .listRowSeparator(.hidden)
-                .listRowBackground(Color.clear)
-                .listRowInsets(EdgeInsets(top: 4, leading: 16, bottom: 4, trailing: 16))
-                .swipeActions(edge: .trailing) {
-                    Button {
-                        library.toggleFavorite(channel)
-                    } label: {
-                        Label(library.isFavorite(channel) ? "Remover" : "Favoritar",
-                              systemImage: library.isFavorite(channel) ? "star.slash" : "star")
+            ContentUnavailableView {
+                Label("Não foi possível carregar a playlist",
+                      systemImage: "exclamationmark.triangle")
+            } description: {
+                Text(error)
+            } actions: {
+                Button("Tentar de novo") {
+                    Task {
+                        await store.load()
+                        await loadEPG()
                     }
-                    .tint(.yellow)
                 }
+                .buttonStyle(.borderedProminent)
+                Button("Abrir playlists") { showSettings = true }
             }
-            .listStyle(.plain)
-            .refreshable {
-                await store.load()
-                await loadEPG()
-            }
+        } else if channels.isEmpty {
+            ChannelEmptyState(
+                search: search,
+                mode: mode,
+                hasGroup: selectedGroup != nil,
+                canShowOffline: hideOffline && offlineCount > 0,
+                onShowAllGroups: { selectedGroup = nil },
+                onShowOffline: { hideOffline = false }
+            )
+        } else {
+            ChannelList(
+                channels: channels,
+                selectedID: playback.channel?.id,
+                epg: epg,
+                library: library,
+                checker: checker,
+                onPlay: play,
+                onRefresh: {
+                    await store.load()
+                    await loadEPG()
+                }
+            )
         }
     }
 
@@ -420,99 +413,17 @@ struct ContentView: View {
         }
     }
 
-    // Roda em segundo plano para não travar a tela
-    func configureAudio() {
-        DispatchQueue.global(qos: .userInitiated).async {
-            do {
-                let session = AVAudioSession.sharedInstance()
-                try session.setCategory(.playback, mode: .moviePlayback)
-                try session.setActive(true)
-            } catch {
-                print("Erro de áudio: \(error)")
-            }
-        }
-    }
-
     func play(_ channel: Channel) {
-        selected = channel
-        playingLocalID = nil
-        playbackError = nil
         library.addToHistory(channel)
-
-        let item = AVPlayerItem(url: channel.url)
-        watch(item, channelID: channel.id)
-        player.replaceCurrentItem(with: item)
-        player.play()
-
-        nowPlaying?.update(
-            title: channel.name,
-            subtitle: epg.current(for: channel)?.title ?? channel.groupLabel,
-            logo: channel.logo
-        )
+        playback.play(channel, subtitle: epg.current(for: channel)?.title ?? channel.groupLabel)
     }
 
-    // Toca um vídeo da biblioteca local
-    func playLocal(_ video: LocalVideo) {
-        selected = nil
-        playingLocalID = video.id
-        playbackError = nil
-
-        let item = AVPlayerItem(url: video.url)
-        itemObserver = item.observe(\.status, options: [.new]) { observed, _ in
-            let status = observed.status
-            Task { @MainActor in
-                guard playingLocalID == video.id else { return }
-                if status == .failed {
-                    playbackError = "Não foi possível abrir este vídeo."
-                }
-            }
-        }
-        player.replaceCurrentItem(with: item)
-        player.play()
-
-        nowPlaying?.update(
-            title: video.title,
-            subtitle: "Vídeo local",
-            logo: nil,
-            isLive: false,
-            duration: video.duration
-        )
-    }
-
-    // Observa se o canal abriu ou falhou
-    func watch(_ item: AVPlayerItem, channelID: String) {
-        itemObserver = item.observe(\.status, options: [.new]) { observed, _ in
-            let status = observed.status
-            Task { @MainActor in
-                guard selected?.id == channelID else { return }
-                switch status {
-                case .failed:
-                    checker.setOffline(id: channelID, true)
-                    playbackError = "Este canal não está respondendo e foi marcado como fora do ar."
-                case .readyToPlay:
-                    checker.setOffline(id: channelID, false)
-                    playbackError = nil
-                default:
-                    break
-                }
-            }
-        }
-    }
-
-    // Próximo ou anterior: entre vídeos locais ou entre canais, conforme o que está tocando
+    // Próximo ou anterior entre os canais da lista atual, pulando os fora do ar
     func stepChannel(by offset: Int) {
-        if let currentID = playingLocalID {
-            let list = localLibrary.videos
-            guard !list.isEmpty else { return }
-            let index = list.firstIndex { $0.id == currentID } ?? 0
-            playLocal(list[(index + offset + list.count) % list.count])
-            return
-        }
-
         let list = baseChannels.filter { matchesFilters($0) }
         guard !list.isEmpty else { return }
 
-        var index = list.firstIndex { $0.id == selected?.id } ?? (offset > 0 ? -1 : 0)
+        var index = list.firstIndex { $0.id == playback.channel?.id } ?? (offset > 0 ? -1 : 0)
         for _ in 0..<list.count {
             index = (index + offset + list.count) % list.count
             if !checker.isOffline(list[index]) {
@@ -520,6 +431,183 @@ struct ContentView: View {
                 return
             }
         }
+    }
+}
+
+// MARK: - Partes da tela de canais
+// Cada parte é uma view própria: quando algo muda, só a parte que usa aquele dado é redesenhada.
+
+// Aviso de erro e cartão do que está tocando
+struct NowPlayingSection: View {
+    let playback: PlaybackCenter
+    let epg: EPGStore
+    let library: LibraryStore
+
+    var body: some View {
+        if let message = playback.errorMessage {
+            PlaybackErrorBanner(message: message) { playback.step(by: 1) }
+                .padding(.top, 10)
+        }
+        if let channel = playback.channel {
+            NowPlayingCard(
+                epg: epg,
+                channel: channel,
+                isFavorite: library.isFavorite(channel),
+                onToggleFavorite: { library.toggleFavorite(channel) }
+            )
+            .padding(.top, 10)
+        } else if let video = playback.localVideo {
+            HStack(spacing: 8) {
+                Image(systemName: "film")
+                    .foregroundStyle(Color.accentColor)
+                    .accessibilityHidden(true)
+                Text(video.title)
+                    .font(.subheadline.weight(.semibold))
+                    .lineLimit(1)
+                Spacer()
+            }
+            .padding(.top, 10)
+        }
+    }
+}
+
+// Modos (Todos, Favoritos, Recentes) e a faixa de grupos
+struct BrowseHeader: View {
+    @Binding var mode: ListMode
+    let groups: [String]
+    @Binding var selectedGroup: String?
+
+    var body: some View {
+        VStack(spacing: 8) {
+            ModeChips(mode: $mode)
+                .padding(.horizontal)
+            if groups.count > 1 {
+                GroupChips(groups: groups, selected: $selectedGroup)
+            }
+        }
+        .padding(.vertical, 10)
+    }
+}
+
+// Progresso da verificação de canais (muda muitas vezes por segundo enquanto verifica)
+struct CheckerBar: View {
+    let checker: ChannelChecker
+
+    var body: some View {
+        if checker.isChecking {
+            VStack(spacing: 4) {
+                ProgressView(value: checker.progress)
+                    .tint(Color.accentColor)
+                HStack {
+                    Text("Verificando canais… \(checker.checkedCount)/\(checker.totalCount)")
+                    Spacer()
+                    Button("Parar") { checker.cancel() }
+                }
+                .font(.caption)
+            }
+            .padding(.horizontal)
+            .padding(.bottom, 6)
+        }
+    }
+}
+
+// O que mostrar quando a lista fica vazia
+struct ChannelEmptyState: View {
+    let search: String
+    let mode: ListMode
+    let hasGroup: Bool
+    let canShowOffline: Bool
+    let onShowAllGroups: () -> Void
+    let onShowOffline: () -> Void
+
+    var body: some View {
+        if !search.isEmpty {
+            ContentUnavailableView.search(text: search)
+        } else if mode == .favorites {
+            ContentUnavailableView(
+                "Nenhum favorito ainda",
+                systemImage: "star",
+                description: Text("Toque e segure um canal e escolha Favoritar, ou toque na estrela ao lado do canal que está tocando.")
+            )
+        } else if mode == .recent {
+            ContentUnavailableView(
+                "Nada assistido ainda",
+                systemImage: "clock",
+                description: Text("Os canais que você assistir vão aparecer aqui.")
+            )
+        } else {
+            ContentUnavailableView {
+                Label("Nenhum canal para mostrar", systemImage: "tv.slash")
+            } description: {
+                Text(hasGroup
+                     ? "Não há canais disponíveis neste grupo."
+                     : "Todos os canais estão ocultos ou fora do ar.")
+            } actions: {
+                if hasGroup {
+                    Button("Mostrar todos os grupos", action: onShowAllGroups)
+                        .buttonStyle(.borderedProminent)
+                }
+                if canShowOffline {
+                    Button("Mostrar canais fora do ar", action: onShowOffline)
+                }
+            }
+        }
+    }
+}
+
+// A lista de canais
+struct ChannelList: View {
+    let channels: [Channel]
+    let selectedID: String?
+    let epg: EPGStore
+    let library: LibraryStore
+    let checker: ChannelChecker
+    let onPlay: (Channel) -> Void
+    let onRefresh: () async -> Void
+
+    // Âmbar escuro fixo: o ícone branco do botão fica legível nos dois temas
+    private static let favoriteTint = Color(red: 0xA1 / 255, green: 0x62 / 255, blue: 0x07 / 255)
+
+    var body: some View {
+        List(channels) { channel in
+            let isFavorite = library.isFavorite(channel)
+            Button { onPlay(channel) } label: {
+                ChannelRow(
+                    channel: channel,
+                    epg: epg,
+                    isFavorite: isFavorite,
+                    isOffline: checker.isOffline(channel),
+                    isSelected: channel.id == selectedID
+                )
+            }
+            .buttonStyle(.plain)
+            .listRowSeparator(.hidden)
+            .listRowBackground(Color.clear)
+            .listRowInsets(EdgeInsets(top: 4, leading: 16, bottom: 4, trailing: 16))
+            .swipeActions(edge: .trailing) {
+                Button {
+                    library.toggleFavorite(channel)
+                } label: {
+                    Label(isFavorite ? "Remover" : "Favoritar",
+                          systemImage: isFavorite ? "star.slash" : "star")
+                }
+                .tint(Self.favoriteTint)
+            }
+            // Toque longo: outro caminho para favoritar, além de deslizar
+            .contextMenu {
+                Button { onPlay(channel) } label: {
+                    Label("Assistir", systemImage: "play.fill")
+                }
+                Button {
+                    library.toggleFavorite(channel)
+                } label: {
+                    Label(isFavorite ? "Remover dos favoritos" : "Favoritar",
+                          systemImage: isFavorite ? "star.slash" : "star")
+                }
+            }
+        }
+        .listStyle(.plain)
+        .refreshable { await onRefresh() }
     }
 }
 

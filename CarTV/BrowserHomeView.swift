@@ -29,11 +29,14 @@ struct SiteTile: View {
                 .lineLimit(1)
         }
         .frame(width: 80)
+        // Lê só o nome do site, sem a letra de reserva do ícone
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(Text(site.title))
     }
 }
 
 struct BrowserHomeView: View {
-    @ObservedObject var sites: SiteStore
+    let sites: SiteStore
     let onOpen: (String) -> Void
 
     @State private var showAdd = false

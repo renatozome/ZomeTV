@@ -3,7 +3,7 @@ import PhotosUI
 import UniformTypeIdentifiers
 
 struct LocalVideosList: View {
-    @ObservedObject var library: LocalLibrary
+    let library: LocalLibrary
     let playingID: UUID?
     let onPlay: (LocalVideo) -> Void
 
@@ -45,7 +45,8 @@ struct LocalVideosList: View {
                         .font(.caption)
                     Spacer()
                     Button { library.importMessage = nil } label: {
-                        Image(systemName: "xmark.circle.fill")
+                        Label("Fechar aviso", systemImage: "xmark.circle.fill")
+                            .labelStyle(.iconOnly)
                     }
                     .foregroundStyle(.secondary)
                 }
@@ -57,19 +58,11 @@ struct LocalVideosList: View {
             }
 
             if library.videos.isEmpty {
-                VStack(spacing: 10) {
-                    Image(systemName: "film.stack")
-                        .font(.system(size: 44))
-                        .foregroundStyle(Color.accentColor)
-                    Text("Nenhum vídeo ainda")
-                        .font(.headline)
-                    Text("Toque em Arquivos ou Fotos para trazer vídeos do seu iPhone.")
-                        .font(.subheadline)
-                        .foregroundStyle(.secondary)
-                        .multilineTextAlignment(.center)
-                }
-                .padding(32)
-                .frame(maxHeight: .infinity)
+                ContentUnavailableView(
+                    "Nenhum vídeo ainda",
+                    systemImage: "film.stack",
+                    description: Text("Toque em Arquivos ou Fotos para trazer vídeos do seu iPhone.")
+                )
             } else {
                 List {
                     ForEach(library.videos) { video in
@@ -141,7 +134,8 @@ struct LocalVideosList: View {
 
             if isPlaying {
                 Image(systemName: "waveform")
-                    .foregroundStyle(Color.accentColor)
+                    .foregroundStyle(Brand.gradient)
+                    .symbolEffect(.variableColor.iterative, options: .repeating)
             }
         }
         .padding(10)
@@ -151,9 +145,11 @@ struct LocalVideosList: View {
         )
         .overlay(
             RoundedRectangle(cornerRadius: 16, style: .continuous)
-                .stroke(Color.accentColor, lineWidth: isPlaying ? 1.5 : 0)
+                .strokeBorder(Brand.gradient, lineWidth: isPlaying ? 2 : 0)
         )
         .contentShape(Rectangle())
+        .accessibilityElement(children: .combine)
+        .accessibilityAddTraits(isPlaying ? .isSelected : [])
     }
 
     private func format(_ seconds: Double) -> String {

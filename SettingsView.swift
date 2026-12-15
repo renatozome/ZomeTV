@@ -48,13 +48,22 @@ struct PlaylistEditor: View {
 }
 
 struct SettingsView: View {
-    @ObservedObject var store: PlaylistStore
+    @Bindable var store: PlaylistStore
     @Environment(\.dismiss) private var dismiss
     @State private var editing: PlaylistSource?
+    @AppStorage("appearance") private var appearance: AppAppearance = .dark
 
     var body: some View {
         NavigationStack {
             List {
+                Section("Aparência") {
+                    Picker("Tema", selection: $appearance) {
+                        ForEach(AppAppearance.allCases) { option in
+                            Text(option.title).tag(option)
+                        }
+                    }
+                }
+
                 Section {
                     if store.sources.isEmpty {
                         Text("Nenhuma playlist adicionada. O app está usando a playlist de exemplo.")
@@ -111,6 +120,8 @@ struct SettingsView: View {
                         }
                         .foregroundStyle(.primary)
                         .disabled(added)
+                        .accessibilityValue(added ? "Adicionada" : "")
+                        .accessibilityHint(added ? "" : "Adiciona esta playlist")
                     }
                 } header: {
                     Text("Sugestões")
@@ -125,7 +136,7 @@ struct SettingsView: View {
                     Button {
                         editing = PlaylistSource(name: "", url: "")
                     } label: {
-                        Image(systemName: "plus")
+                        Label("Adicionar playlist", systemImage: "plus")
                     }
                 }
                 ToolbarItem(placement: .topBarTrailing) {

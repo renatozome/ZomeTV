@@ -1,10 +1,11 @@
 import SwiftUI
-import Combine
+import Observation
 
 @MainActor
-class LibraryStore: ObservableObject {
-    @Published private(set) var favoriteIDs: Set<String>
-    @Published private(set) var historyIDs: [String]
+@Observable
+class LibraryStore {
+    private(set) var favoriteIDs: Set<String>
+    private(set) var historyIDs: [String]
 
     init() {
         favoriteIDs = Set(UserDefaults.standard.stringArray(forKey: "favoriteIDs") ?? [])

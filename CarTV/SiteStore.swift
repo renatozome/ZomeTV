@@ -1,5 +1,5 @@
 import SwiftUI
-import Combine
+import Observation
 
 struct Site: Identifiable, Codable, Hashable {
     var id = UUID()
@@ -12,8 +12,9 @@ struct Site: Identifiable, Codable, Hashable {
 }
 
 @MainActor
-final class SiteStore: ObservableObject {
-    @Published var sites: [Site] {
+@Observable
+final class SiteStore {
+    var sites: [Site] {
         didSet { save() }
     }
 

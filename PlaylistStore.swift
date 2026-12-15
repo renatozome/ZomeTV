@@ -1,5 +1,5 @@
 import Foundation
-import Combine
+import Observation
 
 struct PlaylistSource: Identifiable, Codable, Hashable {
     var id = UUID()
@@ -39,15 +39,16 @@ enum PlaylistCache {
 }
 
 @MainActor
-class PlaylistStore: ObservableObject {
-    @Published var channels: [Channel] = []
-    @Published var isLoading = false
-    @Published var errorMessage: String?
-    @Published var epgURLs: [URL] = []
-    @Published var status: [UUID: String] = [:]   // resultado de cada playlist
-    @Published var needsReload = false
+@Observable
+class PlaylistStore {
+    var channels: [Channel] = []
+    var isLoading = false
+    var errorMessage: String?
+    var epgURLs: [URL] = []
+    var status: [UUID: String] = [:]   // resultado de cada playlist
+    var needsReload = false
 
-    @Published var sources: [PlaylistSource] {
+    var sources: [PlaylistSource] {
         didSet {
             needsReload = true
             save()
