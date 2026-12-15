@@ -73,6 +73,10 @@ Para instalar num iPhone, escolha a sua equipe de desenvolvimento em **Signing &
 
 Os modelos usam `@Observable`, e a tela de canais é dividida em views pequenas para que cada mudança redesenhe só a parte afetada.
 
+## Licença
+
+Distribuído sob a licença MIT. Veja o arquivo [LICENSE](LICENSE).
+
 ## Aviso
 
 O ZomeTV não inclui nem distribui canais. Ele só toca as playlists que você adiciona. As sugestões são listas públicas do projeto iptv-org, que não garantem que todos os canais funcionem.
